@@ -52,8 +52,17 @@ class FakeAudio implements AudioEngine {
     MusicChannel channel,
     String path, {
     required bool loop,
+    double volume = 1,
+    int fadeInMs = 0,
+    int replaceFadeOutMs = 0,
     void Function()? onFinished,
   }) async => log.add('${channel.name} play $path');
+
+  @override
+  void pauseChannel(MusicChannel channel) => log.add('${channel.name} pause');
+
+  @override
+  void resumeChannel(MusicChannel channel) => log.add('${channel.name} resume');
 
   @override
   Future<void> stop(MusicChannel channel, {int fadeOutMs = 0}) async =>
@@ -247,10 +256,7 @@ void main() {
         fadeOutMs: 200,
         elements: [FmvScreenElement(kind: 'choices', x: 0.5, y: 0.5, width: 1)],
       ),
-      nodes: {
-        '001': _story.nodes['003']!,
-        '004': _story.nodes['004']!,
-      },
+      nodes: {'001': _story.nodes['003']!, '004': _story.nodes['004']!},
     );
     files.files['wait.fmv'] = waiting.encode();
     await player().loadStory('wait.fmv');
@@ -276,5 +282,54 @@ void main() {
     await player().loadStory('bad.fmv');
     expect(state().problem, 'bad.fmv');
     expect(state().phase, Phase.menu, reason: 'the old story stays');
+  });
+
+  test('credits: a screen with Back, or a video that goes back to the menu '
+      'when it ends', () async {
+    FmvProject withCredits({String? screen, String? video}) => FmvProject(
+      nodes: const {'001': FmvNode(video: 'a.mp4')},
+      menuScreen: FmvMenuScreen(
+        music: const FmvMusicTrack(track: 'menu.ogg'),
+        elements: [
+          const FmvScreenElement(kind: 'start', x: 0.5, y: 0.5, width: 0.3),
+          FmvScreenElement(
+            kind: 'credits',
+            x: 0.5,
+            y: 0.7,
+            width: 0.3,
+            screen: screen,
+            video: video,
+          ),
+        ],
+      ),
+      screens: const {
+        'roll': FmvMenuScreen(
+          elements: [
+            FmvScreenElement(kind: 'back', x: 0.5, y: 0.9, width: 0.2),
+          ],
+        ),
+      },
+    );
+    final notifier = c.read(playthroughProvider.notifier);
+    files.files['screen.fmv'] = withCredits(screen: 'roll').encode();
+    await notifier.loadStory('screen.fmv');
+    expect(audio.log.last, 'story play menu.ogg');
+    expect(notifier.openCredits(), isTrue);
+    expect(c.read(playthroughProvider).creditsScreen, 'roll');
+    notifier.closeCredits();
+    expect(c.read(playthroughProvider).creditsOpen, isFalse);
+
+    files.files['video.fmv'] = withCredits(video: 'credits.mp4').encode();
+    await notifier.loadStory('video.fmv');
+    expect(notifier.openCredits(), isTrue);
+    expect(video.played.last, 'credits.mp4');
+    expect(audio.log.last, 'story pause');
+    notifier.onCompleted();
+    expect(c.read(playthroughProvider).creditsOpen, isFalse);
+    expect(audio.log.last, 'story resume');
+
+    files.files['none.fmv'] = withCredits().encode();
+    await notifier.loadStory('none.fmv');
+    expect(notifier.openCredits(), isFalse, reason: "the Player's own");
   });
 }

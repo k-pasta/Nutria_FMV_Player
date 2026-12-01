@@ -39,6 +39,10 @@ dependencies:
 # A local pubspec_overrides.yaml (see CLAUDE.md) replaces this while working
 # on both repositories.
 dependency_overrides:
+  # Windows gamepads: the version that reads controllers with winmm, part of
+  # Windows. Later ones need Microsoft's GameInput SDK, which isn't free
+  # software (see docs/design-decisions.md, eighth round).
+  gamepads_windows: 0.1.4+1
   nutria_fmv_protocol:
     git:
       url: https://github.com/k-pasta/Nutria_FMV_Maker.git

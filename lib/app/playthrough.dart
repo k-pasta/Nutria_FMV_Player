@@ -43,6 +43,8 @@ class Playthrough {
     this.savesOpen = false,
     this.savedAt,
     this.leaving = false,
+    this.creditsScreen,
+    this.creditsVideo = false,
   });
 
   final Phase phase;
@@ -79,6 +81,15 @@ class Playthrough {
   /// before the next video.
   final bool leaving;
 
+  /// The credits screen shown over the main menu (its id), or `null`.
+  final String? creditsScreen;
+
+  /// The credits video plays (over the main menu, whose music pauses).
+  final bool creditsVideo;
+
+  /// Whether the credits are showing.
+  bool get creditsOpen => creditsScreen != null || creditsVideo;
+
   /// The saved games are open (to load one).
   final bool savesOpen;
 
@@ -104,6 +115,8 @@ class Playthrough {
     bool? savesOpen,
     DateTime? Function()? savedAt,
     bool? leaving,
+    String? Function()? creditsScreen,
+    bool? creditsVideo,
   }) => Playthrough(
     phase: phase ?? this.phase,
     storyPath: storyPath ?? this.storyPath,
@@ -120,6 +133,8 @@ class Playthrough {
     savesOpen: savesOpen ?? this.savesOpen,
     savedAt: savedAt == null ? this.savedAt : savedAt(),
     leaving: leaving ?? this.leaving,
+    creditsScreen: creditsScreen == null ? this.creditsScreen : creditsScreen(),
+    creditsVideo: creditsVideo ?? this.creditsVideo,
   );
 }
 
@@ -194,9 +209,37 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     await _playMenuMusic();
   }
 
+  /// The main menu's music: its screen's, or (older stories) the story's.
+  FmvMusicTrack? get _menuMusic {
+    final project = _story?.project;
+    if (project == null) return null;
+    return project.menuScreen.music ??
+        switch (project.info.menuMusic) {
+          final old? => FmvMusicTrack(
+            track: old.track,
+            fadeOutMs: old.fadeOutMs,
+          ),
+          null => null,
+        };
+  }
+
+  /// The pause menu's music: its screen's, or (older stories) the story's.
+  FmvMusicTrack? get _pauseMenuMusic {
+    final project = _story?.project;
+    if (project == null) return null;
+    return project.pauseScreen.music ??
+        switch (project.info.pauseMenuMusic) {
+          final old? => FmvMusicTrack(
+            track: old.track,
+            fadeOutMs: old.fadeOutMs,
+          ),
+          null => null,
+        };
+  }
+
   Future<void> _playMenuMusic() async {
-    if (_story?.project.info.menuMusic case final music?) {
-      await _audio.play(MusicChannel.story, music.track, loop: true);
+    if (_menuMusic case final music?) {
+      await _run(MusicChannel.story, PlayMusic.of(music));
     }
   }
 
@@ -208,9 +251,11 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     if (save != null) variables.restore(save.values);
     _variables = variables;
     _lastPicked = save?.lastPicked ?? 0;
-    _music = MusicDirector();
-    final menuMusic = story.project.info.menuMusic;
-    await _audio.stop(MusicChannel.story, fadeOutMs: menuMusic?.fadeOutMs ?? 0);
+    _music = MusicDirector(story.project.musicTracks);
+    await _audio.stop(
+      MusicChannel.story,
+      fadeOutMs: _menuMusic?.fadeOutMs ?? 0,
+    );
     final first = save != null && story.node(save.nodeId) != null
         ? save.nodeId
         : story.resolve(story.startId, variables);
@@ -329,7 +374,10 @@ class PlaythroughNotifier extends Notifier<Playthrough>
 
   void _showChoices(FmvNode node) {
     state = state.copyWith(choicesShown: true);
-    final commands = _music.choicesAppear(node);
+    final commands = _music.choicesAppear(
+      node,
+      _story!.project.choiceScreenOf(node),
+    );
     _run(MusicChannel.story, commands.story);
     _run(MusicChannel.pause, commands.pause);
   }
@@ -347,7 +395,7 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     }
     _lastPicked = index;
     state = state.copyWith(picked: () => index);
-    _run(MusicChannel.pause, _music.choiceMade());
+    _choiceMade();
     if (state.waitingAtEnd) {
       // The answer screen fades out first.
       final fade = _story!.project.choiceScreenOf(node).fadeOutMs;
@@ -369,8 +417,46 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     _advance();
   }
 
+  // -------------------------------------------------------------- credits
+
+  /// The menu's Credits button: its credits screen, or its video (full
+  /// window, the menu's music paused). `false` when it links neither (an
+  /// older story): the Player shows its own.
+  bool openCredits() {
+    final project = _story?.project;
+    if (project == null || state.phase != Phase.menu) return false;
+    final button = project.menuScreen.elements
+        .where((e) => e.kind == 'credits')
+        .firstOrNull;
+    if (button?.screen case final id? when project.screens.containsKey(id)) {
+      state = state.copyWith(creditsScreen: () => id);
+      return true;
+    }
+    if (button?.video case final path?) {
+      state = state.copyWith(creditsVideo: true);
+      _audio.pauseChannel(MusicChannel.story);
+      _video.play(path);
+      return true;
+    }
+    return false;
+  }
+
+  /// Back to the menu from the credits (the video skipped or ended).
+  void closeCredits() {
+    if (!state.creditsOpen) return;
+    if (state.creditsVideo) {
+      _video.stop();
+      _audio.resumeChannel(MusicChannel.story);
+    }
+    state = state.copyWith(creditsScreen: () => null, creditsVideo: false);
+  }
+
   @override
   void onCompleted() {
+    if (state.creditsVideo) {
+      closeCredits();
+      return;
+    }
     final node = currentNode;
     if (node == null || state.phase != Phase.playing) return;
     _run(MusicChannel.story, _music.videoEnded());
@@ -390,7 +476,7 @@ class PlaythroughNotifier extends Notifier<Playthrough>
         );
         _lastPicked = choice;
         state = state.copyWith(picked: () => choice, pickedByDefault: true);
-        _run(MusicChannel.pause, _music.choiceMade());
+        _choiceMade();
       }
     } else if (waits) {
       state = state.copyWith(waitingAtEnd: true);
@@ -414,8 +500,8 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     if (state.phase != Phase.playing || state.paused) return;
     _video.pause();
     _audio.pauseAll();
-    if (_story?.project.info.pauseMenuMusic case final music?) {
-      _audio.play(MusicChannel.pauseMenu, music.track, loop: true);
+    if (_pauseMenuMusic case final music?) {
+      _run(MusicChannel.pauseMenu, PlayMusic.of(music));
     }
     state = state.copyWith(paused: true);
   }
@@ -430,7 +516,7 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     );
     _audio.stop(
       MusicChannel.pauseMenu,
-      fadeOutMs: _story?.project.info.pauseMenuMusic?.fadeOutMs ?? 0,
+      fadeOutMs: _pauseMenuMusic?.fadeOutMs ?? 0,
     );
     _video.resume();
     _audio.resumeAll();
@@ -453,19 +539,40 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     _audio.setVolume(settings.volume);
   }
 
+  /// An answer is taken: the music while choosing fades, the story's goes
+  /// on.
+  void _choiceMade() {
+    final commands = _music.choiceMade();
+    _run(MusicChannel.pause, commands.pause);
+    _run(MusicChannel.story, commands.story);
+  }
+
   Future<void> _run(MusicChannel channel, MusicCommand? command) async {
     switch (command) {
-      case PlayMusic(:final track, :final loop):
+      case PlayMusic(
+        :final track,
+        :final loop,
+        :final volume,
+        :final fadeInMs,
+        :final replaceFadeOutMs,
+      ):
         await _audio.play(
           channel,
           track,
           loop: loop,
+          volume: volume,
+          fadeInMs: fadeInMs,
+          replaceFadeOutMs: replaceFadeOutMs,
           onFinished: channel == MusicChannel.story
               ? _music.trackFinished
               : null,
         );
       case StopMusic(:final fadeOutMs):
         await _audio.stop(channel, fadeOutMs: fadeOutMs);
+      case PauseMusic():
+        _audio.pauseChannel(channel);
+      case ResumeMusic():
+        _audio.resumeChannel(channel);
       case null:
         break;
     }

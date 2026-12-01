@@ -175,7 +175,35 @@ class _Menu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(playthroughProvider.notifier);
     final hasSave = ref.watch(playthroughProvider.select((p) => p.hasSave));
+    final creditsScreen = ref.watch(
+      playthroughProvider.select((p) => p.creditsScreen),
+    );
+    final creditsVideo = ref.watch(
+      playthroughProvider.select((p) => p.creditsVideo),
+    );
     final project = notifier.story!.project;
+    // The credits: their video (a click skips it), or their screen.
+    if (creditsVideo) {
+      return GestureDetector(
+        onTap: notifier.closeCredits,
+        child: ColoredBox(
+          color: const Color(0xFF000000),
+          child: ref.read(videoEngineProvider).view(BoxFit.contain),
+        ),
+      );
+    }
+    if (project.screens[creditsScreen] case final credits?) {
+      return _Screen(
+        screen: credits,
+        content: ScreenContent(
+          title: project.info.title,
+          description: project.info.description,
+          onButton: (kind) {
+            if (kind == 'back') notifier.closeCredits();
+          },
+        ),
+      );
+    }
     return _Screen(
       screen: designedOr(project.menuScreen, kDefaultMenuScreen),
       content: ScreenContent(
@@ -186,7 +214,8 @@ class _Menu extends ConsumerWidget {
           'start' => notifier.start(),
           'load' => _load(notifier),
           'settings' => notifier.openSettings(),
-          'credits' => _showCredits(context, project.info),
+          'credits' =>
+            notifier.openCredits() ? null : _showCredits(context, project.info),
           'quit' => quitApp(),
           _ => null,
         },
@@ -304,7 +333,8 @@ class _Choices extends ConsumerWidget {
         aspect: MediaQuery.sizeOf(context).aspectRatio,
         enabled: p.picked == null,
         onPick: notifier.pick,
-        builder: (context, focused, pressed) => _Screen(
+        actions: gamepadActions(),
+        builder: (context, highlight) => _Screen(
           screen: design,
           visibility: visibility,
           content: ScreenContent(
@@ -312,8 +342,9 @@ class _Choices extends ConsumerWidget {
             answers: answers,
             picked: p.picked,
             pickedByDefault: p.pickedByDefault,
-            focused: focused,
-            pressed: pressed,
+            focused: highlight.focused,
+            pressed: highlight.pressed,
+            onFocus: highlight.focus,
             timeLeft: timeLeft,
             onAnswer: notifier.pick,
           ),

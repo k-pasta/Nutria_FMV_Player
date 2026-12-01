@@ -151,8 +151,45 @@ void main() {
       );
       expect(appear.story, const StopMusic(1000));
       expect(appear.pause, const PlayMusic('p.mp3', loop: true));
-      expect(director.choiceMade(), const StopMusic(200));
-      expect(director.choiceMade(), isNull);
+      expect(director.choiceMade().pause, const StopMusic(200));
+      expect(director.choiceMade().pause, isNull);
+    });
+
+    group('background tracks', () {
+      const calm = FmvMusicTrack(track: 'calm.ogg', fadeInMs: 300);
+      const tense = FmvMusicTrack(track: 'tense.ogg', fadeOutMs: 800);
+      FmvNode pick(String? id) => FmvNode(video: 'v.mp4', musicTrack: id);
+
+      test('the same track goes on, another crossfades, none fades out, no '
+          'pick keeps it', () {
+        final director = MusicDirector({'calm': calm, 'tense': tense});
+        expect(director.enterVideo(pick('tense')), PlayMusic.of(tense));
+        expect(director.enterVideo(pick('tense')), isNull);
+        expect(director.enterVideo(pick(null)), isNull);
+        expect(director.currentTrack, 'tense');
+        expect(
+          director.enterVideo(pick('calm')),
+          PlayMusic.of(calm, replaceFadeOutMs: 800),
+        );
+        expect(director.enterVideo(pick('missing')), isNull);
+        expect(director.enterVideo(pick(kFmvNoMusic)), const StopMusic(1000));
+        expect(director.enterVideo(pick(kFmvNoMusic)), isNull);
+      });
+
+      test("an answer screen's music pauses the story's while choosing", () {
+        final director = MusicDirector({'calm': calm});
+        director.enterVideo(pick('calm'));
+        const think = FmvMusicTrack(track: 'think.ogg', fadeOutMs: 400);
+        final appear = director.choicesAppear(
+          pick('calm'),
+          const FmvMenuScreen(music: think),
+        );
+        expect(appear.story, const PauseMusic());
+        expect(appear.pause, PlayMusic.of(think));
+        final made = director.choiceMade();
+        expect(made.story, const ResumeMusic());
+        expect(made.pause, const StopMusic(400));
+      });
     });
   });
 
