@@ -306,7 +306,8 @@ class _Choices extends ConsumerWidget {
   }
 }
 
-/// The subtitles of the playing video, in the viewer's language.
+/// The subtitles of the playing video, in the viewer's language, as the
+/// story's subtitles screen designs them (or the Player's own look).
 class _Subtitles extends ConsumerWidget {
   const _Subtitles({required this.node});
 
@@ -326,6 +327,15 @@ class _Subtitles extends ConsumerWidget {
         .where((c) => c.start <= position && position < c.end)
         .firstOrNull;
     if (cue == null) return const SizedBox.shrink();
+    // Designed in the Maker: its "caption" element, where and how it is.
+    final design =
+        ref.read(playthroughProvider.notifier).story?.project.subtitlesScreen;
+    if (design != null && !design.isEmpty) {
+      return _Screen(
+        screen: design,
+        content: ScreenContent(caption: cue.text),
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) => Align(
         alignment: const Alignment(0, 0.82),
