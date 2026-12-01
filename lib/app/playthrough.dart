@@ -77,8 +77,8 @@ class Playthrough {
   /// The settings are open (over the menu or the pause menu).
   final bool settingsOpen;
 
-  /// An answer was picked while the video waited: the answers fade out
-  /// before the next video.
+  /// An answer was picked: the answers fade out (while the video waited,
+  /// before the next one starts).
   final bool leaving;
 
   /// The credits screen shown over the main menu (its id), or `null`.
@@ -394,7 +394,9 @@ class PlaythroughNotifier extends Notifier<Playthrough>
       return;
     }
     _lastPicked = index;
-    state = state.copyWith(picked: () => index);
+    // The answers fade out at once; the video plays on to its end (or, if
+    // it waits there, the next one starts once they have gone).
+    state = state.copyWith(picked: () => index, leaving: true);
     _choiceMade();
     if (state.waitingAtEnd) {
       // The answer screen fades out first.
@@ -403,7 +405,6 @@ class PlaythroughNotifier extends Notifier<Playthrough>
         _advance();
         return;
       }
-      state = state.copyWith(leaving: true);
       Future<void>.delayed(Duration(milliseconds: fade), () {
         if (currentNode == node && state.leaving) _advance();
       });
