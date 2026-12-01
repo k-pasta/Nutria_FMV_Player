@@ -281,6 +281,10 @@ class _Choices extends ConsumerWidget {
       story.project.choiceScreenOf(node),
       kDefaultChoiceScreen,
     );
+    final layout = design.elements
+        .where((e) => e.kind == 'choices')
+        .firstOrNull;
+    final answers = [for (final c in node.choices!) c.text];
     // The screen comes in over its fade-in (once per video), and fades out
     // after a pick while the video waits; its own background goes over the
     // video.
@@ -291,15 +295,28 @@ class _Choices extends ConsumerWidget {
         milliseconds: p.leaving ? design.fadeOutMs : design.fadeInMs,
       ),
       curve: Curves.easeOut,
-      builder: (context, visibility, _) => _Screen(
-        screen: design,
-        visibility: visibility,
-        content: ScreenContent(
-          question: node.question,
-          answers: [for (final c in node.choices!) c.text],
-          picked: p.picked,
-          timeLeft: timeLeft,
-          onAnswer: notifier.pick,
+      // The keys (shared with the Maker's preview) highlight and pick.
+      builder: (context, visibility, _) => ChoiceInput(
+        key: ValueKey(p.nodeId),
+        count: answers.length,
+        layout: layout?.layout ?? FmvChoiceLayout.vertical,
+        rotation: layout?.rotation ?? 0,
+        aspect: MediaQuery.sizeOf(context).aspectRatio,
+        enabled: p.picked == null,
+        onPick: notifier.pick,
+        builder: (context, focused, pressed) => _Screen(
+          screen: design,
+          visibility: visibility,
+          content: ScreenContent(
+            question: node.question,
+            answers: answers,
+            picked: p.picked,
+            pickedByDefault: p.pickedByDefault,
+            focused: focused,
+            pressed: pressed,
+            timeLeft: timeLeft,
+            onAnswer: notifier.pick,
+          ),
         ),
       ),
     );
@@ -328,8 +345,11 @@ class _Subtitles extends ConsumerWidget {
         .firstOrNull;
     if (cue == null) return const SizedBox.shrink();
     // Designed in the Maker: its "caption" element, where and how it is.
-    final design =
-        ref.read(playthroughProvider.notifier).story?.project.subtitlesScreen;
+    final design = ref
+        .read(playthroughProvider.notifier)
+        .story
+        ?.project
+        .subtitlesScreen;
     if (design != null && !design.isEmpty) {
       return _Screen(
         screen: design,

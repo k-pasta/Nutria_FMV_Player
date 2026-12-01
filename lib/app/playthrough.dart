@@ -36,6 +36,7 @@ class Playthrough {
     this.duration = Duration.zero,
     this.choicesShown = false,
     this.picked,
+    this.pickedByDefault = false,
     this.waitingAtEnd = false,
     this.paused = false,
     this.settingsOpen = false,
@@ -60,6 +61,9 @@ class Playthrough {
 
   /// The answer the viewer picked, once they have.
   final int? picked;
+
+  /// [picked] was taken for the viewer when the time ran out.
+  final bool pickedByDefault;
 
   /// The video ended and waits: for an answer, or (without answers) for a
   /// click to go on ("pause on end").
@@ -93,6 +97,7 @@ class Playthrough {
     Duration? duration,
     bool? choicesShown,
     int? Function()? picked,
+    bool? pickedByDefault,
     bool? waitingAtEnd,
     bool? paused,
     bool? settingsOpen,
@@ -108,6 +113,7 @@ class Playthrough {
     duration: duration ?? this.duration,
     choicesShown: choicesShown ?? this.choicesShown,
     picked: picked == null ? this.picked : picked(),
+    pickedByDefault: pickedByDefault ?? this.pickedByDefault,
     waitingAtEnd: waitingAtEnd ?? this.waitingAtEnd,
     paused: paused ?? this.paused,
     settingsOpen: settingsOpen ?? this.settingsOpen,
@@ -276,6 +282,7 @@ class PlaythroughNotifier extends Notifier<Playthrough>
       duration: Duration.zero,
       choicesShown: false,
       picked: () => null,
+      pickedByDefault: false,
       waitingAtEnd: false,
       paused: false,
       settingsOpen: false,
@@ -382,7 +389,7 @@ class PlaythroughNotifier extends Notifier<Playthrough>
           random: _random,
         );
         _lastPicked = choice;
-        state = state.copyWith(picked: () => choice);
+        state = state.copyWith(picked: () => choice, pickedByDefault: true);
         _run(MusicChannel.pause, _music.choiceMade());
       }
     } else if (waits) {

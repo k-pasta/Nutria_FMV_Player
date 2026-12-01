@@ -65,16 +65,12 @@ class Story {
     FmvNode node, {
     required int lastPicked,
     required math.Random random,
-  }) {
-    final count = node.choices?.length ?? 0;
-    if (count <= 1) return 0;
-    return switch (settingsOf(node).defaultSelection) {
-      FmvDefaultSelection.first || FmvDefaultSelection.specified => 0,
-      FmvDefaultSelection.last => count - 1,
-      FmvDefaultSelection.lastSelected => lastPicked.clamp(0, count - 1),
-      FmvDefaultSelection.random => random.nextInt(count),
-    };
-  }
+  }) => fmvDefaultChoice(
+    settingsOf(node).defaultSelection,
+    node.choices?.length ?? 0,
+    lastPicked: lastPicked,
+    random: random,
+  );
 
   /// Where [node] goes on to: its target, or the target of answer [choice]
   /// of a branched node.
