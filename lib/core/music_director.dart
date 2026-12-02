@@ -250,3 +250,22 @@ class MusicDirector {
     return (story: story, pause: pause == null ? null : StopMusic(pause));
   }
 }
+
+/// The menus' music.
+extension FmvMenuMusic on FmvProject {
+  /// The main menu's music: its screen's, or (older stories) the story's.
+  FmvMusicTrack? get menuMusic =>
+      menuScreen.music ??
+      switch (info.menuMusic) {
+        final old? => FmvMusicTrack(track: old.track, fadeOutMs: old.fadeOutMs),
+        null => null,
+      };
+
+  /// The pause menu's music: its screen's, or (older stories) the story's.
+  FmvMusicTrack? get pauseMenuMusic =>
+      pauseScreen.music ??
+      switch (info.pauseMenuMusic) {
+        final old? => FmvMusicTrack(track: old.track, fadeOutMs: old.fadeOutMs),
+        null => null,
+      };
+}

@@ -1,9 +1,12 @@
-// The Player's state: which story is loaded, where the viewer is in it,
-// and everything that happens while it plays (choices, music, pausing,
-// saving).
+// Runs the story: which story is loaded, where the viewer is in it, and
+// everything that happens while it plays (choices, music, pausing, saving,
+// credits).
+// The state itself is in playthrough_state.dart.
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutria_fmv_player/app/music_runner.dart';
+import 'package:nutria_fmv_player/app/playthrough_state.dart';
 import 'package:nutria_fmv_player/app/settings.dart';
 import 'package:nutria_fmv_player/core/music_director.dart';
 import 'package:nutria_fmv_player/core/save_game.dart';
@@ -14,130 +17,7 @@ import 'package:nutria_fmv_player/services/story_media.dart';
 import 'package:nutria_fmv_player/services/video_engine.dart';
 import 'package:nutria_fmv_protocol/nutria_fmv_protocol.dart';
 
-/// Where the Player is.
-enum Phase {
-  /// Nothing loaded: the button to open a story.
-  noStory,
-
-  /// The story's main menu.
-  menu,
-
-  /// A video plays (possibly paused, with the pause menu).
-  playing,
-}
-
-/// The Player's state, for the screens to show.
-class Playthrough {
-  const Playthrough({
-    this.phase = Phase.noStory,
-    this.storyPath,
-    this.problem,
-    this.nodeId,
-    this.position = Duration.zero,
-    this.duration = Duration.zero,
-    this.choicesShown = false,
-    this.picked,
-    this.pickedByDefault = false,
-    this.waitingAtEnd = false,
-    this.paused = false,
-    this.settingsOpen = false,
-    this.savesOpen = false,
-    this.savedAt,
-    this.leaving = false,
-    this.creditsScreen,
-    this.creditsVideo = false,
-  });
-
-  final Phase phase;
-  final String? storyPath;
-
-  /// Why the last story couldn't be opened (the file's path), or `null`.
-  final String? problem;
-
-  /// The video node playing.
-  final String? nodeId;
-  final Duration position;
-  final Duration duration;
-
-  /// Whether the answers are on screen.
-  final bool choicesShown;
-
-  /// The answer the viewer picked, once they have.
-  final int? picked;
-
-  /// [picked] was taken for the viewer when the time ran out.
-  final bool pickedByDefault;
-
-  /// The video ended and waits: for an answer, or (without answers) for a
-  /// click to go on ("pause on end").
-  final bool waitingAtEnd;
-
-  /// The pause menu is open.
-  final bool paused;
-
-  /// The settings are open (over the menu or the pause menu).
-  final bool settingsOpen;
-
-  /// An answer was picked: the answers fade out (while the video waited,
-  /// before the next one starts).
-  final bool leaving;
-
-  /// The credits screen shown over the main menu (its id), or `null`.
-  final String? creditsScreen;
-
-  /// The credits video plays (over the main menu, whose music pauses).
-  final bool creditsVideo;
-
-  /// Whether the credits are showing.
-  bool get creditsOpen => creditsScreen != null || creditsVideo;
-
-  /// The saved games are open (to load one).
-  final bool savesOpen;
-
-  /// When the story's saved game was made, or `null` without one.
-  final DateTime? savedAt;
-
-  /// The story has a saved game to load.
-  bool get hasSave => savedAt != null;
-
-  Playthrough copyWith({
-    Phase? phase,
-    String? storyPath,
-    String? Function()? problem,
-    String? Function()? nodeId,
-    Duration? position,
-    Duration? duration,
-    bool? choicesShown,
-    int? Function()? picked,
-    bool? pickedByDefault,
-    bool? waitingAtEnd,
-    bool? paused,
-    bool? settingsOpen,
-    bool? savesOpen,
-    DateTime? Function()? savedAt,
-    bool? leaving,
-    String? Function()? creditsScreen,
-    bool? creditsVideo,
-  }) => Playthrough(
-    phase: phase ?? this.phase,
-    storyPath: storyPath ?? this.storyPath,
-    problem: problem == null ? this.problem : problem(),
-    nodeId: nodeId == null ? this.nodeId : nodeId(),
-    position: position ?? this.position,
-    duration: duration ?? this.duration,
-    choicesShown: choicesShown ?? this.choicesShown,
-    picked: picked == null ? this.picked : picked(),
-    pickedByDefault: pickedByDefault ?? this.pickedByDefault,
-    waitingAtEnd: waitingAtEnd ?? this.waitingAtEnd,
-    paused: paused ?? this.paused,
-    settingsOpen: settingsOpen ?? this.settingsOpen,
-    savesOpen: savesOpen ?? this.savesOpen,
-    savedAt: savedAt == null ? this.savedAt : savedAt(),
-    leaving: leaving ?? this.leaving,
-    creditsScreen: creditsScreen == null ? this.creditsScreen : creditsScreen(),
-    creditsVideo: creditsVideo ?? this.creditsVideo,
-  );
-}
+export 'package:nutria_fmv_player/app/playthrough_state.dart';
 
 /// Runs the story: one method per thing the viewer does, and the video
 /// engine's events.
@@ -229,33 +109,9 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     await _playMenuMusic();
   }
 
-  /// The main menu's music: its screen's, or (older stories) the story's.
-  FmvMusicTrack? get _menuMusic {
-    final project = _story?.project;
-    if (project == null) return null;
-    return project.menuScreen.music ??
-        switch (project.info.menuMusic) {
-          final old? => FmvMusicTrack(
-            track: old.track,
-            fadeOutMs: old.fadeOutMs,
-          ),
-          null => null,
-        };
-  }
+  FmvMusicTrack? get _menuMusic => _story?.project.menuMusic;
 
-  /// The pause menu's music: its screen's, or (older stories) the story's.
-  FmvMusicTrack? get _pauseMenuMusic {
-    final project = _story?.project;
-    if (project == null) return null;
-    return project.pauseScreen.music ??
-        switch (project.info.pauseMenuMusic) {
-          final old? => FmvMusicTrack(
-            track: old.track,
-            fadeOutMs: old.fadeOutMs,
-          ),
-          null => null,
-        };
-  }
+  FmvMusicTrack? get _pauseMenuMusic => _story?.project.pauseMenuMusic;
 
   Future<void> _playMenuMusic() async {
     if (_menuMusic case final music?) {
@@ -569,36 +425,14 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     _run(MusicChannel.story, commands.story);
   }
 
-  Future<void> _run(MusicChannel channel, MusicCommand? command) async {
-    switch (command) {
-      case PlayMusic(
-        :final track,
-        :final loop,
-        :final volume,
-        :final fadeInMs,
-        :final replaceFadeOutMs,
-      ):
-        await _audio.play(
-          channel,
-          _media.playable(track),
-          loop: loop,
-          volume: volume,
-          fadeInMs: fadeInMs,
-          replaceFadeOutMs: replaceFadeOutMs,
-          onFinished: channel == MusicChannel.story
-              ? _music.trackFinished
-              : null,
-        );
-      case StopMusic(:final fadeOutMs):
-        await _audio.stop(channel, fadeOutMs: fadeOutMs);
-      case PauseMusic():
-        _audio.pauseChannel(channel);
-      case ResumeMusic():
-        _audio.resumeChannel(channel);
-      case null:
-        break;
-    }
-  }
+  Future<void> _run(MusicChannel channel, MusicCommand? command) =>
+      runMusicCommand(
+        _audio,
+        _media,
+        channel,
+        command,
+        onFinished: _music.trackFinished,
+      );
 }
 
 final playthroughProvider = NotifierProvider<PlaythroughNotifier, Playthrough>(

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:nutria_fmv_player/app/playthrough.dart';
 import 'package:nutria_fmv_player/app/settings.dart';
+import 'package:nutria_fmv_player/app/window.dart';
 import 'package:nutria_fmv_player/services/story_files.dart';
 import 'package:nutria_fmv_player/ui/player_home.dart';
 import 'package:nutria_fmv_protocol/bundle.dart';
