@@ -1,0 +1,24 @@
+Nutria FMV Player is free software under the GNU General Public License,
+version 3 (see LICENSE.txt). You may share and change it under that
+licence. Its source code is at
+  https://github.com/k-pasta/Nutria_FMV_Player
+  https://github.com/k-pasta/Nutria_FMV_Maker (the Maker, and the packages
+  the Player uses)
+
+The licences of the libraries it is made with (Flutter, media_kit and
+others) are in THIRD_PARTY_NOTICES.txt.
+
+Video and sound are played by mpv and FFmpeg, under the GNU GPL and LGPL.
+On Windows they are in libmpv-2.dll, a build of mpv 652a1dd (2023-09-24) by
+media_kit. Their source code, and how that file is built, are at
+  https://github.com/mpv-player/mpv
+  https://ffmpeg.org
+  https://github.com/media-kit/libmpv-win32-video-build/releases/tag/2023-09-24
+On Linux they are the system's own.
+
+The other Windows libraries are ANGLE (libEGL.dll, libGLESv2.dll; BSD
+licence), SwiftShader (vk_swiftshader.dll; Apache 2.0), the Vulkan loader
+(vulkan-1.dll; Apache 2.0) and zlib (zlib.dll; zlib licence).
+
+A story made with Nutria FMV Maker (its videos, sounds, images and texts)
+belongs to its author and isn't covered by these licences.

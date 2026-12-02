@@ -1,7 +1,27 @@
 # Nutria FMV Player
 
-**Nutria FMV Player** plays interactive movies (`.fmv`) made with [Nutria FMV Maker](https://github.com/k-pasta/Nutria_FMV_Maker): the story's own main menu, its videos with the answers over them, its logic, music, subtitles (in the viewer's language), and a pause menu with saving and loading. Published under the **GPLv3 license**.
+**Nutria FMV Player** plays interactive movies (`.fmv` and `.fmvpack`) made with [Nutria FMV Maker](https://github.com/k-pasta/Nutria_FMV_Maker): the story's own main menu, its videos with the answers over them, its logic, music, subtitles (in the viewer's language), and a pause menu with saving and loading. It's published under the **GPLv3 license**.
 
-Keys: Escape or Space for the pause menu, 1–9 to pick an answer, Enter to go on, F or F11 for full screen, Up and Down for the volume.
+**This is an alpha:** things can break and change.
 
-For more information, please visit the project's documentation page: [Nutria FMV Documentation](https://rigascg.com/nutriafmvdocs/)
+## Install
+
+Download it from the [releases page](https://github.com/k-pasta/Nutria_FMV_Player/releases).
+
+- **Windows 10 or 11 (64-bit):** unzip it anywhere and start `nutria_fmv_player.exe`.
+  - Windows may say "Windows protected your PC", because the program isn't signed. Click **More info**, then **Run anyway**.
+  - If it says a `VCRUNTIME` or `MSVCP` file is missing, install Microsoft's [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+- **Linux (experimental, built on Ubuntu 24.04):** install the libraries, unpack it and start `nutria_fmv_player`:
+  `sudo apt install libmpv2 libgtk-3-0t64`
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| Escape, Space | Pause menu |
+| Arrows and Enter, or 1 to 9 | Pick an answer |
+| Enter | Go on after a video that waits |
+| F, F11 | Full screen |
+| Up, Down | Volume |
+
+Found a bug? [Open an issue](https://github.com/k-pasta/Nutria_FMV_Player/issues) with the version, your system and what you did. For more, see the [documentation](https://rigascg.com/nutriafmvdocs/).
