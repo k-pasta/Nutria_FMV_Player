@@ -36,6 +36,9 @@ lib/
   desktop_window.dart  PlayerWindow for the desktop (window_manager): full screen, quit
 ```
 
+- **A game:** the Maker's "Export as a game" copies this app's release build, renamed after the story, with `story.fmvpack` (or `<exe name>.fmvpack`) next to it. Started with no arguments next to such a file, the Player plays it straight away, with no "Open a story" button (`canOpenStoriesProvider`), and the window takes the story's title. The Maker builds its copy with its `tool/bundle_runtime.ps1`.
+- The version info in `windows/runner/Runner.rc` (company, description, copyright) is what every game's file properties show.
+
 Everything else (playback, music, saves, the screens) is in `nutria_fmv_playback`. Its own layout is the one this app used to have: `core/` (Story, MusicDirector, SaveGame), `services/` (video and audio engines, StoryFiles, StoryMedia), `app/` (PlaythroughNotifier, settings, the window interface), `ui/` (PlayerHome and the screens).
 
 ## Conventions

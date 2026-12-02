@@ -9,6 +9,9 @@ class DesktopWindow implements PlayerWindow {
   const DesktopWindow();
 
   @override
+  Future<void> setTitle(String title) => windowManager.setTitle(title);
+
+  @override
   Future<bool> isFullScreen() => windowManager.isFullScreen();
 
   @override
