@@ -6,12 +6,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Nutria FMV Player is a GPLv3 Flutter **desktop** app (Windows is the main target) that plays interactive movies (`.fmv` files) made with Nutria FMV Maker (separate repo, `k-pasta/Nutria_FMV_Maker`). It shows the story's main menu, plays its videos, shows the answers over them, runs its logic (variables), plays music and subtitles, and has a pause menu with saving and loading.
 
-Two packages live in the Maker repo and come from GitHub (`git:` with `path:`), pinned to a commit by `pubspec.lock`, so this repo builds on its own:
-- `nutria_fmv_protocol` (pure Dart): the `.fmv` format.
-- `nutria_fmv_screens` (Flutter): draws designed screens (`ScreenView`, `ScreenContent`) exactly as the Maker's designer does, and ships the built-in fonts. It depends on the protocol from the same repo, so `pubspec.yaml` also pins the protocol under `dependency_overrides` (otherwise pub sees two sources).
-- After a change is pushed to the Maker's `main`, run `flutter pub upgrade nutria_fmv_protocol nutria_fmv_screens`.
-- To work on both repos at once, create a `pubspec_overrides.yaml` (git-ignored) with `dependency_overrides:` giving both packages as `path: ../../Nutria_FMV_Maker/packages/<name>`; delete it again before committing, or the lock file records the local paths.
-- A change to the package is a protocol change for both apps.
+The Player is a thin app around packages that live in the Maker repo and come from GitHub (`git:` with `path:`), pinned to a commit by `pubspec.lock`, so this repo builds on its own:
+- `nutria_fmv_playback` (Flutter): the Player itself (playing a story, its menus, music, saves; see its own files). The Maker's Play mode and the Android app use it too.
+- `nutria_fmv_screens` (Flutter): draws designed screens exactly as the Maker's designer does, and ships the built-in fonts.
+- `nutria_fmv_protocol` (pure Dart): the `.fmv` format and the rules both apps share (media lookup, answer timing).
+
+How to work with them:
+- The packages depend on each other by path, so `pubspec.yaml` also pins the protocol and the screens package under `dependency_overrides` (otherwise pub sees two sources).
+- After a change is pushed to the Maker's `main`, run `flutter pub upgrade nutria_fmv_playback nutria_fmv_protocol nutria_fmv_screens`.
+- To work on both repos at once, create a `pubspec_overrides.yaml` (git-ignored) with `dependency_overrides:` giving the three packages as `path: ../../Nutria_FMV_Maker/packages/<name>`, plus `gamepads_windows: 0.1.4+1` (the file replaces the pubspec's overrides). Delete it again before committing, or the lock file records the local paths.
+- The Player's tests are the playback package's (`flutter test` there).
 
 ## Commands
 
@@ -26,22 +30,13 @@ flutter test
 
 ```
 lib/
-  core/      pure Dart: Story (following logic nodes to the next video, default answers),
-             MusicDirector (when music starts and stops), SaveGame
-  services/  IO behind interfaces, each a Riverpod Provider that tests override:
-             VideoEngine and AudioEngine (media_kit), StoryFiles (files, saves, settings)
-  app/       PlaythroughNotifier (the whole run: menu, playing, choices, pause, save/load)
-             and SettingsNotifier (volume, subtitle language)
-  ui/        PlayerHome (menu, video, answers, pause, settings and saves screens, drawn with
-             nutria_fmv_screens), screen_parts.dart (font files, image/video backgrounds),
-             default_screens.dart (used when a story doesn't design a screen)
+  main.dart            starts media_kit and the window, gives the package its services
+                       (LocalStoryFiles, DesktopWindow), opens a story passed on the
+                       command line, and shows PlayerHome inside PlayerKeys
+  desktop_window.dart  PlayerWindow for the desktop (window_manager): full screen, quit
 ```
 
-- **Playback:** `PlaythroughNotifier` is the `VideoListener` of the video engine. Positions decide when the answers appear (`selectionTime` before the end); the end of a video takes the picked answer (or the default one, or waits with "pause on end") and `Story.resolve` follows change/compare nodes to the next video. The engine reports a video's end once, and only for the video playing.
-- **Ahead of time:** after a video starts, the videos that can come next (`Story.upcoming`, which looks through logic nodes on a copy of the variables) are loaded so they start without a gap.
-- **Saves** store the video node playing and the variables as they were when it started; loading plays that video again.
-- **Screens:** elements are placed at fractions of the window and sized by its height. A node's answers use `FmvProject.choiceScreenOf(node)` (its own screen, or the project's choice screen).
-- No codegen: providers are plain `Provider`/`NotifierProvider`.
+Everything else (playback, music, saves, the screens) is in `nutria_fmv_playback`. Its own layout is the one this app used to have: `core/` (Story, MusicDirector, SaveGame), `services/` (video and audio engines, StoryFiles, StoryMedia), `app/` (PlaythroughNotifier, settings, the window interface), `ui/` (PlayerHome and the screens).
 
 ## Conventions
 
