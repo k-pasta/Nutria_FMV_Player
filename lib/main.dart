@@ -10,6 +10,7 @@ import 'package:nutria_fmv_player/app/playthrough.dart';
 import 'package:nutria_fmv_player/app/settings.dart';
 import 'package:nutria_fmv_player/services/story_files.dart';
 import 'package:nutria_fmv_player/ui/player_home.dart';
+import 'package:nutria_fmv_protocol/bundle.dart';
 import 'package:nutria_fmv_screens/nutria_fmv_screens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
@@ -26,8 +27,10 @@ Future<void> main(List<String> args) async {
       storyFilesProvider.overrideWithValue(LocalStoryFiles(preferences)),
     ],
   );
-  // Opening a .fmv with the Player passes it as the first argument.
-  if (args.isNotEmpty && args.first.toLowerCase().endsWith('.fmv')) {
+  // Opening a story with the Player passes it as the first argument.
+  if (args.isNotEmpty &&
+      (args.first.toLowerCase().endsWith('.fmv') ||
+          args.first.toLowerCase().endsWith('.$kFmvBundleExtension'))) {
     await container.read(playthroughProvider.notifier).loadStory(args.first);
   }
   runApp(

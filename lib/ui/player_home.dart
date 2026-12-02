@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nutria_fmv_player/app/playthrough.dart';
 import 'package:nutria_fmv_player/app/settings.dart';
-import 'package:nutria_fmv_player/services/story_files.dart';
 import 'package:nutria_fmv_player/services/video_engine.dart';
 import 'package:nutria_fmv_player/ui/default_screens.dart';
 import 'package:nutria_fmv_player/ui/screen_parts.dart';
@@ -25,10 +24,15 @@ BoxFit boxFitOf(FmvVideoFit fit) => switch (fit) {
   FmvVideoFit.stretch => BoxFit.fill,
 };
 
-/// The subtitle cues of the file at [path], or `null` if it can't be read.
-final subtitleCuesProvider =
-    FutureProvider.family<List<FmvSubtitleCue>?, String>((ref, path) async {
-      final text = await ref.read(storyFilesProvider).readText(path);
+/// The subtitle cues of the file at [path] (as the story writes it), or
+/// `null` if it can't be read. Gone when not shown, so another story's file
+/// of the same name is read anew.
+final subtitleCuesProvider = FutureProvider.autoDispose
+    .family<List<FmvSubtitleCue>?, String>((ref, path) async {
+      final text = await ref
+          .read(playthroughProvider.notifier)
+          .media
+          .text(path);
       return text == null ? null : parseSrt(text);
     });
 
@@ -83,9 +87,15 @@ class _Screen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fonts = loadedFonts(ref, screen);
+    final notifier = ref.read(playthroughProvider.notifier);
     return ScreenView(
       screen: screen,
-      content: content,
+      // `$name` in the author's texts shows that variable.
+      content: content.resolve != null
+          ? content
+          : content.withResolve(
+              (text) => fmvInterpolate(text, notifier.variableValues),
+            ),
       background: backgroundOf(screen),
       fontFamilyOf: (path) => fonts[path],
       visibility: visibility,

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nutria_fmv_player/app/playthrough.dart';
 import 'package:nutria_fmv_player/services/audio_engine.dart';
 import 'package:nutria_fmv_player/services/story_files.dart';
+import 'package:nutria_fmv_player/services/story_media.dart';
 import 'package:nutria_fmv_player/services/video_engine.dart';
 import 'package:nutria_fmv_protocol/nutria_fmv_protocol.dart';
 
@@ -88,6 +89,12 @@ class FakeFiles implements StoryFiles {
 
   @override
   Future<String?> readText(String path) async => files[path];
+
+  @override
+  Future<({String text, StoryMedia media})?> openStory(String path) async {
+    final text = files[path];
+    return text == null ? null : (text: text, media: const PlainMedia());
+  }
 
   @override
   String? readSave(String storyPath) => saves[storyPath];

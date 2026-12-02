@@ -1,22 +1,27 @@
 // What the Player adds to the shared screen drawing (nutria_fmv_screens):
 // loading a story's font files, and image or video backgrounds.
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:nutria_fmv_player/app/playthrough.dart';
+import 'package:nutria_fmv_player/services/story_media.dart';
 import 'package:nutria_fmv_protocol/nutria_fmv_protocol.dart';
 
-/// The font family a font file is loaded under, or `null` if it can't be.
+/// The font family a font file of the story is loaded under, or `null` if
+/// it can't be.
 final fontFamilyProvider = FutureProvider.family<String?, String>((
   ref,
   path,
 ) async {
   try {
-    final bytes = await File(path).readAsBytes();
-    final family = 'story-font-${path.hashCode}';
+    final media = ref.read(playthroughProvider.notifier).media;
+    final bytes = await media.bytes(path);
+    if (bytes == null) return null;
+    // Named after where it really is: another story's font of the same
+    // name is another family.
+    final family = 'story-font-${media.playable(path).hashCode}';
     await (FontLoader(
       family,
     )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
@@ -45,19 +50,21 @@ Widget? backgroundOf(FmvMenuScreen screen) => switch (screen.background) {
   null => null,
 };
 
-/// An image, or a video looping without sound.
-class StoryBackground extends StatefulWidget {
+/// An image, or a video looping without sound, from the story's media.
+class StoryBackground extends ConsumerStatefulWidget {
   const StoryBackground({super.key, required this.path});
 
   final String path;
 
   @override
-  State<StoryBackground> createState() => _StoryBackgroundState();
+  ConsumerState<StoryBackground> createState() => _StoryBackgroundState();
 }
 
-class _StoryBackgroundState extends State<StoryBackground> {
+class _StoryBackgroundState extends ConsumerState<StoryBackground> {
   Player? _player;
   VideoController? _controller;
+  late final StoryMedia _media = ref.read(playthroughProvider.notifier).media;
+  late final Future<Uint8List?> _image = _media.bytes(widget.path);
 
   static const _images = {'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'};
 
@@ -74,7 +81,7 @@ class _StoryBackgroundState extends State<StoryBackground> {
       player
         ..setVolume(0)
         ..setPlaylistMode(PlaylistMode.single)
-        ..open(Media(widget.path));
+        ..open(Media(_media.playable(widget.path)));
     }
   }
 
@@ -88,10 +95,17 @@ class _StoryBackgroundState extends State<StoryBackground> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller == null) {
-      return Image.file(
-        File(widget.path),
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      return FutureBuilder(
+        future: _image,
+        builder: (context, snapshot) => switch (snapshot.data) {
+          final bytes? => Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+          null => const SizedBox.shrink(),
+        },
       );
     }
     return Video(

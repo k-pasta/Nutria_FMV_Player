@@ -4,15 +4,22 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nutria_fmv_player/services/story_media.dart';
+import 'package:nutria_fmv_protocol/bundle.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// File access for the Player. Never throws: unreadable files are `null`.
 abstract interface class StoryFiles {
-  /// Asks for a `.fmv` file; `null` if cancelled.
+  /// Asks for a story (.fmv or .fmvpack); `null` if cancelled.
   Future<String?> pickStory();
 
   /// The text of the file at [path].
   Future<String?> readText(String path);
+
+  /// Opens the story at [path] (a .fmv, or a .fmvpack bundle): its text and
+  /// where its media are; `null` if it can't be read.
+  Future<({String text, StoryMedia media})?> openStory(String path);
 
   /// The saved game of the story at [storyPath], as saved text.
   String? readSave(String storyPath);
@@ -34,9 +41,26 @@ class LocalStoryFiles implements StoryFiles {
   Future<String?> pickStory() async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: const ['fmv'],
+      allowedExtensions: const ['fmv', kFmvBundleExtension],
     );
     return file?.path;
+  }
+
+  @override
+  Future<({String text, StoryMedia media})?> openStory(String path) async {
+    if (p.extension(path).toLowerCase() == '.$kFmvBundleExtension') {
+      try {
+        final bundle = await FmvBundle.open(path);
+        final text = await bundle.readText(kFmvBundleStory);
+        if (text == null) return null;
+        return (text: text, media: await BundleMedia.serve(bundle));
+      } on Object {
+        return null;
+      }
+    }
+    final text = await readText(path);
+    if (text == null) return null;
+    return (text: text, media: FolderMedia(p.dirname(path)));
   }
 
   @override

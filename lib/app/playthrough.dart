@@ -10,6 +10,7 @@ import 'package:nutria_fmv_player/core/save_game.dart';
 import 'package:nutria_fmv_player/core/story.dart';
 import 'package:nutria_fmv_player/services/audio_engine.dart';
 import 'package:nutria_fmv_player/services/story_files.dart';
+import 'package:nutria_fmv_player/services/story_media.dart';
 import 'package:nutria_fmv_player/services/video_engine.dart';
 import 'package:nutria_fmv_protocol/nutria_fmv_protocol.dart';
 
@@ -159,6 +160,20 @@ class PlaythroughNotifier extends Notifier<Playthrough>
   /// The loaded story.
   Story? get story => _story;
 
+  /// Where the loaded story's media are.
+  StoryMedia get media => _media;
+  StoryMedia _media = const PlainMedia();
+
+  /// The variables' values now (their starting values outside a story), by
+  /// name: what `$name` shows in texts.
+  Map<String, Object> get variableValues =>
+      _variables?.values ??
+      {
+        for (final MapEntry(:key, :value)
+            in (_story?.project.variables ?? const {}).entries)
+          key: value.initial,
+      };
+
   /// The video node playing.
   FmvNode? get currentNode => _story?.node(state.nodeId);
 
@@ -182,9 +197,11 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     if (path != null) await loadStory(path);
   }
 
-  /// Opens the story at [path] and shows its main menu.
+  /// Opens the story at [path] (a .fmv or a .fmvpack) and shows its main
+  /// menu.
   Future<void> loadStory(String path) async {
-    final text = await _files.readText(path);
+    final opened = await _files.openStory(path);
+    final text = opened?.text;
     FmvProject? project;
     if (text != null) {
       try {
@@ -196,10 +213,13 @@ class PlaythroughNotifier extends Notifier<Playthrough>
       }
     }
     if (project == null) {
+      await opened?.media.close();
       state = state.copyWith(problem: () => path);
       return;
     }
     await _stopPlaying();
+    await _media.close();
+    _media = opened!.media;
     _story = Story(project);
     state = Playthrough(
       phase: Phase.menu,
@@ -341,9 +361,10 @@ class PlaythroughNotifier extends Notifier<Playthrough>
       onCompleted();
       return;
     }
-    await _video.play(video);
+    await _video.play(_media.playable(video));
     await _video.preload({
-      for (final id in story.upcoming(node, variables)) ?story.node(id)?.video,
+      for (final id in story.upcoming(node, variables))
+        if (story.node(id)?.video case final next?) _media.playable(next),
     });
   }
 
@@ -436,7 +457,7 @@ class PlaythroughNotifier extends Notifier<Playthrough>
     if (button?.video case final path?) {
       state = state.copyWith(creditsVideo: true);
       _audio.pauseChannel(MusicChannel.story);
-      _video.play(path);
+      _video.play(_media.playable(path));
       return true;
     }
     return false;
@@ -559,7 +580,7 @@ class PlaythroughNotifier extends Notifier<Playthrough>
       ):
         await _audio.play(
           channel,
-          track,
+          _media.playable(track),
           loop: loop,
           volume: volume,
           fadeInMs: fadeInMs,
