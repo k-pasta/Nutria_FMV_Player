@@ -24,4 +24,4 @@ Download it from the [releases page](https://github.com/k-pasta/Nutria_FMV_Playe
 | F, F11 | Full screen |
 | Up, Down | Volume |
 
-Found a bug? [Open an issue](https://github.com/k-pasta/Nutria_FMV_Player/issues) with the version, your system and what you did. For more, see the [documentation](https://rigascg.com/nutriafmvdocs/).
+Found a bug? [Open an issue](https://github.com/k-pasta/Nutria_FMV_Player/issues) with the version, your system and what you did. For more, see the [documentation](https://nutria.rigascg.com/docs/).
