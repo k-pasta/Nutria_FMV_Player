@@ -2,6 +2,8 @@
 
 **Nutria FMV Player** plays interactive movies (`.fmv` and `.fmvpack`) made with [Nutria FMV Maker](https://github.com/k-pasta/Nutria_FMV_Maker): the story's own main menu, its videos with the answers over them, its logic, music, subtitles (in the viewer's language), and a pause menu with saving and loading. It's published under the **GPLv3 license**.
 
+Website, downloads and documentation: **[nutria.rigascg.com](https://nutria.rigascg.com)**
+
 **This is an alpha:** things can break and change.
 
 ## Install
