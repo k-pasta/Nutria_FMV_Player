@@ -1,7 +1,7 @@
 name: nutria_fmv_player
 description: "Plays interactive movies (.fmv) made with Nutria FMV Maker."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.10.0

@@ -490,7 +490,7 @@ packages:
     description:
       path: "packages/nutria_fmv_playback"
       ref: main
-      resolved-ref: "2561f14de3942aaf6ab2200b7ac101cbfe00d0d0"
+      resolved-ref: c9cbea5bf08279adcff824170ad8f9b276cf1827
       url: "https://github.com/k-pasta/Nutria_FMV_Maker.git"
     source: git
     version: "1.0.0"
@@ -499,7 +499,7 @@ packages:
     description:
       path: "packages/nutria_fmv_protocol"
       ref: main
-      resolved-ref: "2561f14de3942aaf6ab2200b7ac101cbfe00d0d0"
+      resolved-ref: c9cbea5bf08279adcff824170ad8f9b276cf1827
       url: "https://github.com/k-pasta/Nutria_FMV_Maker.git"
     source: git
     version: "1.0.0"
@@ -508,7 +508,7 @@ packages:
     description:
       path: "packages/nutria_fmv_screens"
       ref: main
-      resolved-ref: "2561f14de3942aaf6ab2200b7ac101cbfe00d0d0"
+      resolved-ref: c9cbea5bf08279adcff824170ad8f9b276cf1827
       url: "https://github.com/k-pasta/Nutria_FMV_Maker.git"
     source: git
     version: "1.0.0"
