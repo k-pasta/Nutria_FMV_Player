@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nutria FMV Player
+Comment=Play interactive movies made with Nutria FMV Maker
+Exec=nutria_fmv_player
+Icon=com.rigascg.nutriafmv.player
+Terminal=false
+Categories=AudioVideo;Video;Player;
+StartupWMClass=com.rigascg.nutriafmv.player
