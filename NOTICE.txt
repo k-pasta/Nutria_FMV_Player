@@ -14,7 +14,13 @@ media_kit. Their source code, and how that file is built, are at
   https://github.com/mpv-player/mpv
   https://ffmpeg.org
   https://github.com/media-kit/libmpv-win32-video-build/releases/tag/2023-09-24
-On Linux they are the system's own.
+On Linux, the .tar.gz uses the system's own. The AppImage carries them,
+and the other libraries it needs (GTK's modules, taglib and those they
+use), as Ubuntu 24.04 builds them, unchanged; each one's source code is
+in Ubuntu's archive, under the package it comes from:
+  https://packages.ubuntu.com/noble/
+  https://launchpad.net/ubuntu/+source/mpv
+  https://launchpad.net/ubuntu/+source/ffmpeg
 
 The other Windows libraries are ANGLE (libEGL.dll, libGLESv2.dll; BSD
 licence), SwiftShader (vk_swiftshader.dll; Apache 2.0), the Vulkan loader

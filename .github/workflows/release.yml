@@ -55,6 +55,7 @@ jobs:
         run: |
           cd app
           flutter build linux --release
+          bash tool/make_appimage.sh "${{ inputs.version }}" "$GITHUB_WORKSPACE"
           mv build/linux/x64/release/bundle "$GITHUB_WORKSPACE/nutria_fmv_player"
       - name: Pack
         run: |
@@ -63,7 +64,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: '*-linux.tar.gz'
+          path: |
+            *-linux.tar.gz
+            *.AppImage
 
   draft:
     needs: [windows, linux]
