@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Makes an AppImage from a Linux release build: one file that runs without installing
 # anything, carrying the libraries not every Linux has (libmpv, FFmpeg, taglib, GTK's
-# modules). The same script is in the Maker's repository (nutria_fmv_maker/tool/).
+# modules). The same script is in the Player's repository (tool/make_appimage.sh).
 #
 # usage, from the Flutter project after `flutter build linux --release`:
 #   bash tool/make_appimage.sh <version> [output folder, default build/appimage]
 #
-# It needs Ubuntu 24.04 with the build packages (the Maker's tool/linux_dev_setup.sh). The tools
+# It needs Ubuntu 24.04 with the build packages (tool/linux_dev_setup.sh). The tools
 # (linuxdeploy, its GTK and AppImage plugins; MIT licensed) are downloaded once into
 # ~/.cache/nutria-appimage. An AppImage runs on Linux at least as new as the one it was
 # built on (glibc 2.39: Ubuntu 24.04, Debian 13, Fedora 40 and later).
@@ -40,12 +40,15 @@ appdir="$work/AppDir"
 mkdir -p "$appdir/usr/bin"
 cp -r "$bundle"/. "$appdir/usr/bin/"
 
-# The launcher: the bundled libraries first (media_kit also opens libmpv by name, which
-# a library path covers), then the hooks plugins add (GTK's settings).
+# The launcher: the bundled libraries first, then the hooks plugins add (GTK's settings).
+# media_kit opens libmpv itself, trying libmpv.so first: where the system has one (from
+# libmpv-dev), that would be a second libmpv beside the bundled one the video plugin
+# links, and a player made by one copy aborts in the other. So it gets the bundled path.
 cat > "$work/AppRun" <<EOF
 #!/bin/sh
 here="\$(dirname "\$(readlink -f "\$0")")"
 export LD_LIBRARY_PATH="\$here/usr/bin/lib:\$here/usr/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+export LIBMPV_LIBRARY_PATH="\$here/usr/lib/libmpv.so.2"
 for hook in "\$here"/apprun-hooks/*.sh; do
   [ -f "\$hook" ] && . "\$hook"
 done
